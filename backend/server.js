@@ -40,10 +40,10 @@ app.get('/api/health', (req, res) => {
 // Routes: each student removes the // from their own lines when their routes are added
 
 // ---- Moaaz: Auth + Plots & Applications ----
-// app.use('/api/auth', require('./routes/auth'));
-// app.use('/api/users', require('./routes/users'));
-// app.use('/api/plots', require('./routes/plots'));
-// app.use('/api/applications', require('./routes/applications'));
+ app.use('/api/auth', require('./routes/auth'));
+ app.use('/api/users', require('./routes/users'));
+ app.use('/api/plots', require('./routes/plots'));
+ app.use('/api/applications', require('./routes/applications'));
 
 // ---- Mayan: Shared Tools ----
 // app.use('/api/tools', require('./routes/tools'));
