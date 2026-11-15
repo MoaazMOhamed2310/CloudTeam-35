@@ -8,4 +8,4 @@ const API_BASE_URL = isLocal
 // Turnstile site key (public). Locally we use Cloudflare's test key.
 const TURNSTILE_SITE_KEY = isLocal
   ? '1x00000000000000000000AA'
-  : 'YOUR-TURNSTILE-SITE-KEY';
+  : '0x4AAAAAAGB7FIKOy_LX5MtM';
