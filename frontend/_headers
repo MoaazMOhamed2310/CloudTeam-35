@@ -1,7 +1,7 @@
 # Security headers for Cloudflare Pages (Lab 5 Part O3 + Turnstile from Part O1).
-# Replace YOUR-API-PROJECT with the Vercel API domain. The CSP value must stay on one line.
+# API domain: https://cloud-psi-five.vercel.app. The CSP value must stay on one line.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://YOUR-API-PROJECT.vercel.app https://cloudflareinsights.com; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://cloud-psi-five.vercel.app https://cloudflareinsights.com; img-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
