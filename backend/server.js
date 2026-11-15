@@ -46,8 +46,8 @@ app.get('/api/health', (req, res) => {
  app.use('/api/applications', require('./routes/applications'));
 
 // ---- Mayan: Shared Tools ----
-// app.use('/api/tools', require('./routes/tools'));
-// app.use('/api/loans', require('./routes/loans'));
+ app.use('/api/tools', require('./routes/tools'));
+ app.use('/api/loans', require('./routes/loans'));
 
 // ---- Mahmoud: Watering Duties ----
 // app.use('/api/duties', require('./routes/duties'));
