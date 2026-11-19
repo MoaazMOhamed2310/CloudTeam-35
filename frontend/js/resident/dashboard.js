@@ -173,21 +173,22 @@ function showWeather(today) {
 
 // ---------------- Load everything ----------------
 async function loadDashboard() {
-  try {
-    const applications = await apiRequest('/applications');
-    const plots = await apiRequest('/plots');
-    const loans = await apiRequest('/loans');
-    const duties = await apiRequest('/duties');
+  // The data comes from three services. If one is down, the others still show.
+  const failed = [];
+  const applications = await loadListOrEmpty('/applications', failed);
+  const plots = await loadListOrEmpty('/plots', failed);
+  const loans = await loadListOrEmpty('/loans', failed);
+  const duties = await loadListOrEmpty('/duties', failed);
 
-    showHeader();
-    showPlotAndStats(applications, plots, loans, duties);
-    showApplications(applications);
-    showLoans(loans);
-    showPlotsGlance(plots);
-    showDuties(duties);
-  } catch (error) {
-    console.error(error);
-    showMessage(`Could not load your dashboard: ${error.message}`, true);
+  showHeader();
+  showPlotAndStats(applications, plots, loans, duties);
+  showApplications(applications);
+  showLoans(loans);
+  showPlotsGlance(plots);
+  showDuties(duties);
+
+  if (failed.length > 0) {
+    showMessage(`Some parts could not load (${failed.join(', ')}). Try again later.`, true);
   }
 
   // The weather is extra: if it fails, the rest of the page still works

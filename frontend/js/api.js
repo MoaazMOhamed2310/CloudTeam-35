@@ -33,7 +33,7 @@ async function apiRequest(path, options = {}) {
     options.headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(API_BASE_URL + path, options);
+  const response = await fetch(apiBaseFor(path) + path, options);   // see config.js
 
   let body = null;
   const contentType = response.headers.get('content-type') || '';
@@ -62,4 +62,16 @@ function sendJson(path, method, data = {}, extraHeaders = {}) {
     headers: { 'Content-Type': 'application/json', ...extraHeaders },
     body: JSON.stringify(data)
   });
+}
+
+// Load a list from one service. If that service is down, return [] and remember its name,
+// so a page that uses several services still shows the parts that work.
+async function loadListOrEmpty(path, failedServices) {
+  try {
+    return await apiRequest(path);
+  } catch (error) {
+    console.warn(`Could not load ${path}:`, error.message);
+    failedServices.push(path);
+    return [];
+  }
 }

@@ -1,0 +1,114 @@
+### =====================================================================
+### requests.http  -  auth-service (Moaaz): VS Code "REST Client" extension
+### Click "Send Request" above each request. Start the API first: npm run dev
+### Run the two sign-in requests first; the others reuse their tokens.
+### =====================================================================
+
+@baseUrl = http://localhost:3000/api
+
+### Health (no database needed)
+GET {{baseUrl}}/health
+
+### ---------------- Auth (Moaaz) ----------------
+
+### Register a resident (test Turnstile token works with the test secret key)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+X-Turnstile-Token: XXXX.DUMMY.TOKEN.XXXX
+
+{ "name": "Amira Hassan", "email": "amira@garden.test", "password": "password123" }
+
+### Sign in as the resident
+# @name resident
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "amira@garden.test", "password": "password123" }
+
+### Sign in as the admin (created with: npm run create-admin -- admin@garden.test "Garden Admin" "admin-password-123")
+# @name admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@garden.test", "password": "admin-password-123" }
+
+### Security: wrong password -> 401
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "amira@garden.test", "password": "not-my-password" }
+
+### ---------------- Plots & Applications (Moaaz) ----------------
+
+### Normal: list plots
+GET {{baseUrl}}/plots?status=available
+Authorization: Bearer {{resident.response.body.token}}
+
+### Security: no token -> 401
+GET {{baseUrl}}/plots
+
+### Security: resident changes a plot -> 403
+PATCH {{baseUrl}}/plots/1/status
+Authorization: Bearer {{resident.response.body.token}}
+Content-Type: application/json
+
+{ "status": "maintenance" }
+
+### Normal: admin changes a plot
+PATCH {{baseUrl}}/plots/11/status
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "status": "maintenance" }
+
+### Normal: apply for a plot -> 201 (again for the same season -> 409)
+# @name application
+POST {{baseUrl}}/applications
+Authorization: Bearer {{resident.response.body.token}}
+Content-Type: application/json
+X-Turnstile-Token: XXXX.DUMMY.TOKEN.XXXX
+
+{ "season": "Spring 2027", "note": "Near the gate please" }
+
+### Invalid: bad season -> 400
+POST {{baseUrl}}/applications
+Authorization: Bearer {{resident.response.body.token}}
+Content-Type: application/json
+X-Turnstile-Token: XXXX.DUMMY.TOKEN.XXXX
+
+{ "season": "whenever" }
+
+### My applications (admin gets everyone's)
+GET {{baseUrl}}/applications
+Authorization: Bearer {{resident.response.body.token}}
+
+### Admin approves and assigns plot 1 (again -> 409)
+PATCH {{baseUrl}}/applications/{{application.response.body.id}}/assign
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "plotId": 1 }
+
+### Admin rejects
+PATCH {{baseUrl}}/applications/{{application.response.body.id}}/reject
+Authorization: Bearer {{admin.response.body.token}}
+
+### Resident withdraws own pending application
+PATCH {{baseUrl}}/applications/{{application.response.body.id}}/withdraw
+Authorization: Bearer {{resident.response.body.token}}
+
+### Security: 6th wrong password in 15 minutes -> 429 TOO_MANY_ATTEMPTS
+### (send "wrong password" above 5 times first)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "amira@garden.test", "password": "wrong-password" }
+
+### ---------------- Internal (for duties-service only) ----------------
+
+### Security: no X-Internal-Key -> 403
+GET {{baseUrl}}/internal/plots/1
+
+### With the key from your .env (INTERNAL_API_KEY)
+GET {{baseUrl}}/internal/plots/1
+X-Internal-Key: paste-INTERNAL_API_KEY-here
