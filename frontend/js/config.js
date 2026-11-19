@@ -19,7 +19,7 @@ const API_URLS = isLocal
 
 // Which service answers which path
 function apiBaseFor(path) {
-  if (path.startsWith('/tools') || path.startsWith('/loans') || path.startsWith('/reservations')) {
+  if (path.startsWith('/tools') || path.startsWith('/loans') || path.startsWith('/reservations') || path.startsWith('/fines')) {
     return API_URLS.tools;
   }
   if (path.startsWith('/duties') || path.startsWith('/audit-logs')) {
