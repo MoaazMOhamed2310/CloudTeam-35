@@ -70,28 +70,30 @@ function showActivity(logs) {
   list.replaceChildren();
   logs.slice(0, 6).forEach((log) => {
     const time = new Date(log.timestamp).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const row = makeRow(log.action === 'login.failed' ? 'alert' : 'shield', log.details, `${log.userName} · ${time}`);
-    if (log.action === 'login.failed') row.classList.add('row--overdue');
+    const warning = log.action === 'login.failed' || log.action === 'login.blocked';
+    const row = makeRow(warning ? 'alert' : 'shield', log.details, `${log.userName} · ${time}`);
+    if (warning) row.classList.add('row--overdue');
     list.append(row);
   });
 }
 
 async function loadAdminDashboard() {
   document.querySelector('#today').textContent = longDate.format(new Date());
-  try {
-    const applications = await apiRequest('/applications');
-    const plots = await apiRequest('/plots');
-    const loans = await apiRequest('/loans');
-    const duties = await apiRequest('/duties');
-    const logs = await apiRequest('/audit-logs');
+  // The data comes from three services. If one is down, the others still show.
+  const failed = [];
+  const applications = await loadListOrEmpty('/applications', failed);
+  const plots = await loadListOrEmpty('/plots', failed);
+  const loans = await loadListOrEmpty('/loans', failed);
+  const duties = await loadListOrEmpty('/duties', failed);
+  const logs = await loadListOrEmpty('/audit-logs', failed);
 
-    showNumbers(applications, plots, loans, duties);
-    showWaiting(applications);
-    showPlotsGlance(plots);
-    showActivity(logs);
-  } catch (error) {
-    console.error(error);
-    showMessage(`Could not load the dashboard: ${error.message}`, true);
+  showNumbers(applications, plots, loans, duties);
+  showWaiting(applications);
+  showPlotsGlance(plots);
+  showActivity(logs);
+
+  if (failed.length > 0) {
+    showMessage(`Some parts could not load (${failed.join(', ')}). Try again later.`, true);
   }
 }
 
