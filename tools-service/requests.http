@@ -1,0 +1,122 @@
+### =====================================================================
+### requests.http  -  tools-service (Mayan)
+### Click "Send Request" above each request. Start the services first: npm run dev
+### The sign-in requests go to auth-service (port 3000); run them first.
+### =====================================================================
+
+@authUrl = http://localhost:3000/api
+@baseUrl = http://localhost:3001/api
+
+### Health (no database needed)
+GET {{baseUrl}}/health
+
+### ---------------- Sign in (auth-service) ----------------
+
+### Sign in as the resident
+# @name resident
+POST {{authUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "amira@garden.test", "password": "password123" }
+
+### Sign in as the admin (created with: npm run create-admin -- admin@garden.test "Garden Admin" "admin-password-123")
+# @name admin
+POST {{authUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@garden.test", "password": "admin-password-123" }
+
+### ---------------- Shared Tools (Mayan) ----------------
+
+### Normal: search tools
+GET {{baseUrl}}/tools?search=rake
+Authorization: Bearer {{resident.response.body.token}}
+
+### Admin adds a tool
+POST {{baseUrl}}/tools
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "name": "Hoe", "category": "Digging", "condition": "good" }
+
+### Admin edits a tool
+PATCH {{baseUrl}}/tools/1
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "condition": "fair" }
+
+### Resident borrows tool 2 (again -> 409)
+# @name loan
+POST {{baseUrl}}/tools/2/checkout
+Authorization: Bearer {{resident.response.body.token}}
+Content-Type: application/json
+
+{ "days": 7 }
+
+### My loans
+GET {{baseUrl}}/loans
+Authorization: Bearer {{resident.response.body.token}}
+
+### Return with condition
+PATCH {{baseUrl}}/loans/{{loan.response.body.id}}/return
+Authorization: Bearer {{resident.response.body.token}}
+Content-Type: application/json
+
+{ "condition": "good" }
+
+### Report a borrowed tool as damaged
+POST {{baseUrl}}/tools/2/report
+Authorization: Bearer {{resident.response.body.token}}
+Content-Type: application/json
+
+{ "note": "Handle is cracked" }
+
+### ---------------- Reservations (Mayan) ----------------
+
+### Upcoming booked dates of tool 3
+GET {{baseUrl}}/tools/3/reservations
+Authorization: Bearer {{resident.response.body.token}}
+
+### Book tool 3 (change the dates to the future; same dates again -> 409 RESERVATION_CONFLICT)
+POST {{baseUrl}}/tools/3/reservations
+Authorization: Bearer {{resident.response.body.token}}
+Content-Type: application/json
+
+{ "startDate": "2026-12-01", "endDate": "2026-12-03" }
+
+### Invalid: end before start -> 400
+POST {{baseUrl}}/tools/3/reservations
+Authorization: Bearer {{resident.response.body.token}}
+Content-Type: application/json
+
+{ "startDate": "2026-12-05", "endDate": "2026-12-01" }
+
+### My bookings (admin gets everyone's)
+GET {{baseUrl}}/reservations
+Authorization: Bearer {{resident.response.body.token}}
+
+### Cancel booking 1
+PATCH {{baseUrl}}/reservations/1/cancel
+Authorization: Bearer {{resident.response.body.token}}
+
+### Admin: overdue loans (resident -> 403)
+GET {{baseUrl}}/loans/overdue
+Authorization: Bearer {{admin.response.body.token}}
+
+### ---------------- Fines (Mayan) ----------------
+
+### My fines and the rules (10 EGP a day, max 300)
+GET {{baseUrl}}/fines
+Authorization: Bearer {{resident.response.body.token}}
+
+### Admin marks fine 1 as paid (again -> 409; resident -> 403)
+PATCH {{baseUrl}}/fines/1/pay
+Authorization: Bearer {{admin.response.body.token}}
+
+### Admin waives fine 1 with a reason (no reason -> 400)
+PATCH {{baseUrl}}/fines/1/waive
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "reason": "The tool shed was locked that day" }
