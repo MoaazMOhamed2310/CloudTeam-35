@@ -111,6 +111,36 @@
         <div class="grid-cards" id="tools-grid"><p class="empty">Loading…</p></div>
       </section>
 
+      <section class="card" aria-labelledby="book-title">
+        <div class="card__head">
+          <h2 id="book-title">Book a tool for later</h2>
+          <span class="field__hint">Up to 7 days, up to 30 days ahead</span>
+        </div>
+        <form class="form" id="book-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="book-tool">Tool</label>
+            <select class="select" id="book-tool" required></select>
+            <p class="field__hint" id="book-taken" aria-live="polite"></p>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label class="field__label" for="book-start">From</label>
+              <input class="input" id="book-start" type="date" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="book-end">Until</label>
+              <input class="input" id="book-end" type="date" required>
+            </div>
+          </div>
+          <p class="field__error" id="book-form-error" role="alert"></p>
+          <div class="form-actions">
+            <button class="btn btn--primary" type="submit">
+              <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Book tool
+            </button>
+          </div>
+        </form>
+      </section>
+
     </main>
   </div>
 

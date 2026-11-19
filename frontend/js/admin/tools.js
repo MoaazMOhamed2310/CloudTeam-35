@@ -3,6 +3,12 @@
 // GET   /api/loans                 to show who borrowed each tool
 // POST  /api/tools                 { name, category, condition }
 // PATCH /api/tools/:id             { name, category, condition }
+// GET   /api/loans/overdue         tools that were not returned on time
+// GET   /api/reservations          every booking
+// PATCH /api/reservations/:id/cancel
+// GET   /api/fines                 every fine
+// PATCH /api/fines/:id/pay         mark a fine as paid
+// PATCH /api/fines/:id/waive       { reason }  cancel a fine
 
 const toolForm = document.querySelector('#tool-form');
 const toolIdInput = document.querySelector('#tool-id');
@@ -117,6 +123,148 @@ toolForm.addEventListener('submit', async (event) => {
   }
 });
 
+// ---------------- Overdue loans and bookings ----------------
+const overdueBody = document.querySelector('#overdue-body');
+const bookingsBody = document.querySelector('#bookings-body');
+
+function showOverdue(loans) {
+  overdueBody.replaceChildren();
+  if (loans.length === 0) {
+    overdueBody.append(emptyRow(5, 'No late tools'));
+  }
+  loans.forEach((loan) => {
+    const row = document.createElement('tr');
+    row.append(
+      makeCell('Tool', loan.toolName),
+      makeCell('Borrowed by', loan.userName),
+      makeCell('Due', shortDate.format(parseDay(loan.dueDate))),
+      makeCell('Late by', makeCountdown(loan.dueDate)),
+      makeCell('Fine so far', `${loan.fineSoFar} EGP`)
+    );
+    overdueBody.append(row);
+  });
+  startCountdowns();
+}
+
+// ---------------- Fines ----------------
+const finesBody = document.querySelector('#fines-body');
+
+function showFines(result) {
+  const { rules, fines } = result;
+  document.querySelector('#fine-rules').textContent = `${rules.perDay} ${rules.currency} a day, up to ${rules.max} ${rules.currency}`;
+
+  finesBody.replaceChildren();
+  if (fines.length === 0) {
+    finesBody.append(emptyRow(6, 'No fines yet'));
+  }
+  fines.forEach((fine) => {
+    const actions = document.createElement('div');
+    actions.className = 'loan-actions';
+    if (fine.status === 'unpaid') {
+      const pay = document.createElement('button');
+      pay.type = 'button';
+      pay.className = 'btn btn--primary btn--sm';
+      pay.textContent = 'Mark paid';
+      pay.setAttribute('aria-label', `Mark ${fine.userName}'s fine as paid`);
+      pay.addEventListener('click', () => payFine(fine));
+
+      const reason = document.createElement('input');
+      reason.className = 'input input--sm';
+      reason.placeholder = 'Reason to waive';
+      reason.maxLength = 200;
+      reason.setAttribute('aria-label', `Reason to waive ${fine.userName}'s fine`);
+
+      const waive = document.createElement('button');
+      waive.type = 'button';
+      waive.className = 'btn btn--ghost btn--sm';
+      waive.textContent = 'Waive';
+      waive.setAttribute('aria-label', `Waive ${fine.userName}'s fine`);
+      waive.addEventListener('click', () => waiveFine(fine, reason.value));
+
+      actions.append(pay, reason, waive);
+    } else if (fine.note) {
+      actions.textContent = fine.note;
+    }
+
+    const row = document.createElement('tr');
+    row.append(
+      makeCell('Resident', fine.userName),
+      makeCell('Tool', fine.toolName),
+      makeCell('Days late', String(fine.daysLate)),
+      makeCell('Amount', `${fine.amount} EGP`),
+      makeCell('Status', makeBadge(fine.status)),
+      makeCell('Actions', actions)
+    );
+    finesBody.append(row);
+  });
+
+  const unpaid = fines.filter((f) => f.status === 'unpaid').reduce((sum, f) => sum + f.amount, 0);
+  document.querySelector('#fines-total').textContent = `${fines.length} fines · ${unpaid} EGP unpaid`;
+}
+
+async function payFine(fine) {
+  try {
+    await apiRequest(`/fines/${fine.id}/pay`, { method: 'PATCH' });
+    showMessage(`${fine.userName}'s fine of ${fine.amount} EGP marked as paid.`);
+    loadTools();
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
+async function waiveFine(fine, reason) {
+  if (reason.trim().length < 3) {
+    showMessage('Please write a reason (at least 3 characters) before waiving a fine.', true);
+    return;
+  }
+  try {
+    await sendJson(`/fines/${fine.id}/waive`, 'PATCH', { reason: reason.trim() });
+    showMessage(`${fine.userName}'s fine was waived.`);
+    loadTools();
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
+function showBookings(bookings) {
+  const shown = bookings.filter((b) => b.endDate >= todayText());
+  bookingsBody.replaceChildren();
+  if (shown.length === 0) {
+    bookingsBody.append(emptyRow(5, 'No upcoming bookings'));
+  }
+  shown.forEach((booking) => {
+    const actions = document.createElement('div');
+    if (booking.status === 'active') {
+      const cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'btn btn--ghost btn--sm';
+      cancel.textContent = 'Cancel';
+      cancel.setAttribute('aria-label', `Cancel ${booking.userName}'s booking of ${booking.toolName}`);
+      cancel.addEventListener('click', () => cancelBooking(booking));
+      actions.append(cancel);
+    }
+    const row = document.createElement('tr');
+    row.append(
+      makeCell('Tool', booking.toolName),
+      makeCell('Booked by', booking.userName),
+      makeCell('Dates', `${shortDate.format(parseDay(booking.startDate))} – ${shortDate.format(parseDay(booking.endDate))}`),
+      makeCell('Status', makeBadge(booking.status)),
+      makeCell('Actions', actions)
+    );
+    bookingsBody.append(row);
+  });
+}
+
+async function cancelBooking(booking) {
+  try {
+    await apiRequest(`/reservations/${booking.id}/cancel`, { method: 'PATCH' });
+    showMessage(`Booking of ${booking.toolName} cancelled.`);
+    loadTools();
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
 async function loadTools() {
   try {
     allTools = await apiRequest('/tools');
@@ -124,6 +272,13 @@ async function loadTools() {
     showTools();
   } catch (error) {
     toolsBody.replaceChildren(emptyRow(5, 'Could not load tools', error.message));
+  }
+  try {
+    showOverdue(await apiRequest('/loans/overdue'));
+    showFines(await apiRequest('/fines'));
+    showBookings(await apiRequest('/reservations'));
+  } catch (error) {
+    overdueBody.replaceChildren(emptyRow(5, 'Could not load overdue loans', error.message));
   }
 }
 

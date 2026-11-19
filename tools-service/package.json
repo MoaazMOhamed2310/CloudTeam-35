@@ -1,0 +1,21 @@
+{
+  "name": "garden-tools-service",
+  "version": "1.0.0",
+  "description": "Shared tools, loans and reservations service (Mayan) - Community Garden Plots, Team 35",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
