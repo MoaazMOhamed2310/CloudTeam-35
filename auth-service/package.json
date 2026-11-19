@@ -1,0 +1,23 @@
+{
+  "name": "garden-auth-service",
+  "version": "1.0.0",
+  "description": "Auth, users, plots and applications service (Moaaz) - Community Garden Plots, Team 35",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "create-admin": "node scripts/createAdmin.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
