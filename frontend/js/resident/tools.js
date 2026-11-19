@@ -1,6 +1,8 @@
-// Browse and borrow tools (owner: Mayan)
+// Browse, borrow and book tools (owner: Mayan)
 // GET  /api/tools
-// POST /api/tools/:id/checkout
+// POST /api/tools/:id/checkout       { days }
+// GET  /api/tools/:id/reservations   booked dates of one tool
+// POST /api/tools/:id/reservations   { startDate, endDate }
 
 const toolsGrid = document.querySelector('#tools-grid');
 const toolSearch = document.querySelector('#tool-search');
@@ -40,9 +42,22 @@ function makeToolCard(tool) {
   button.setAttribute('aria-label', `Borrow ${tool.name}`);
   button.addEventListener('click', () => borrowTool(tool));
 
+  // "Book" fills in the booking form below
+  const bookButton = document.createElement('button');
+  bookButton.type = 'button';
+  bookButton.className = 'btn btn--ghost btn--sm';
+  bookButton.textContent = 'Book';
+  bookButton.disabled = tool.condition === 'damaged';
+  bookButton.setAttribute('aria-label', `Book ${tool.name} for later`);
+  bookButton.addEventListener('click', () => chooseToolToBook(tool));
+
+  const actions = document.createElement('div');
+  actions.className = 'tile__actions';
+  actions.append(bookButton, button);
+
   const foot = document.createElement('div');
   foot.className = 'tile__foot';
-  foot.append(makeBadge(tool.status), button);
+  foot.append(makeBadge(tool.status), actions);
 
   card.append(head, condition, foot);
   return card;
@@ -84,8 +99,8 @@ function fillCategories() {
 
 async function borrowTool(tool) {
   try {
-    await apiRequest(`/tools/${tool.id}/checkout`, { method: 'POST' });
-    showMessage(`${tool.name} borrowed. Find it under My loans.`);
+    const loan = await sendJson(`/tools/${tool.id}/checkout`, 'POST', { days: 7 });
+    showMessage(`${tool.name} borrowed. Please return it by ${shortDate.format(parseDay(loan.dueDate))}.`);
     allTools = await apiRequest('/tools');
     showTools();
   } catch (error) {
@@ -97,11 +112,83 @@ async function loadTools() {
   try {
     allTools = await apiRequest('/tools');
     fillCategories();
+    fillBookingTools();
     showTools();
   } catch (error) {
     toolsGrid.replaceChildren(emptyMessage('Could not load tools', error.message));
   }
 }
+
+// ---------------- Booking ----------------
+const bookForm = document.querySelector('#book-form');
+const bookTool = document.querySelector('#book-tool');
+const bookStart = document.querySelector('#book-start');
+const bookEnd = document.querySelector('#book-end');
+const bookError = document.querySelector('#book-form-error');
+const bookTaken = document.querySelector('#book-taken');
+
+function fillBookingTools() {
+  bookTool.replaceChildren();
+  allTools.filter((tool) => tool.condition !== 'damaged').forEach((tool) => {
+    const option = document.createElement('option');
+    option.value = tool.id;
+    option.textContent = tool.name;
+    bookTool.append(option);
+  });
+  bookStart.min = todayText();
+  bookEnd.min = todayText();
+  showTakenDates();
+}
+
+// Show which days the chosen tool is already booked
+async function showTakenDates() {
+  if (!bookTool.value) return;
+  try {
+    const taken = await apiRequest(`/tools/${bookTool.value}/reservations`);
+    if (taken.length === 0) {
+      bookTaken.textContent = 'No bookings yet. Any dates are free.';
+    } else {
+      const ranges = taken.map((r) => `${shortDate.format(parseDay(r.startDate))} – ${shortDate.format(parseDay(r.endDate))}`);
+      bookTaken.textContent = `Already booked: ${ranges.join(', ')}`;
+    }
+  } catch (error) {
+    bookTaken.textContent = '';
+  }
+}
+
+function chooseToolToBook(tool) {
+  bookTool.value = String(tool.id);
+  showTakenDates();
+  bookStart.focus();
+}
+
+bookTool.addEventListener('change', showTakenDates);
+
+bookForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const startDate = bookStart.value;
+  const endDate = bookEnd.value;
+
+  if (!startDate || !endDate) {
+    bookError.textContent = 'Please choose both dates.';
+    return;
+  }
+  if (endDate < startDate) {
+    bookError.textContent = 'The end date must be on or after the start date.';
+    return;
+  }
+
+  try {
+    bookError.textContent = '';
+    const booking = await sendJson(`/tools/${bookTool.value}/reservations`, 'POST', { startDate, endDate });
+    showMessage(`${booking.toolName} booked. Find it under My loans.`);
+    bookForm.reset();
+    bookTool.value = String(booking.toolId);
+    showTakenDates();
+  } catch (error) {
+    bookError.textContent = error.message;
+  }
+});
 
 toolSearch.addEventListener('input', showTools);
 categorySelect.addEventListener('change', showTools);
