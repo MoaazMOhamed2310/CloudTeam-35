@@ -75,7 +75,12 @@ const STATUS_LABELS = {
   fair: ['Fair', 'warning'],
   completed: ['Completed', 'success'],
   cancelled: ['Cancelled', 'neutral'],
-  overdue: ['Overdue', 'danger']
+  overdue: ['Overdue', 'danger'],
+  active: ['Booked', 'info'],
+  collected: ['Collected', 'success'],
+  unpaid: ['Unpaid', 'danger'],
+  paid: ['Paid', 'success'],
+  waived: ['Waived', 'neutral']
 };
 
 function statusText(status) {
@@ -162,4 +167,52 @@ function relativeDay(date) {
   if (days === -1) return 'Yesterday';
   if (days > 1) return `In ${days} days`;
   return `${-days} days ago`;
+}
+
+// ---------- Countdown to a loan's due date (owner: Mayan) ----------
+// A tool is due by the END of its due day (23:59:59). The text updates every second.
+function dueMoment(dueDateText) {
+  const day = parseDay(dueDateText);
+  day.setHours(23, 59, 59, 0);
+  return day;
+}
+
+function countdownText(dueDateText) {
+  let ms = dueMoment(dueDateText) - new Date();
+  const late = ms < 0;
+  ms = Math.abs(ms);
+
+  const days = Math.floor(ms / 86400000);
+  const hours = Math.floor((ms % 86400000) / 3600000);
+  const minutes = Math.floor((ms % 3600000) / 60000);
+  const seconds = Math.floor((ms % 60000) / 1000);
+
+  const two = (n) => String(n).padStart(2, '0');
+  const time = `${two(hours)}h ${two(minutes)}m ${two(seconds)}s`;
+  const parts = days > 0 ? `${days}d ${time}` : time;
+  return late ? `Overdue by ${parts}` : `${parts} left`;
+}
+
+// <span class="countdown"> that counts down to the due date
+function makeCountdown(dueDateText) {
+  const span = document.createElement('span');
+  span.className = 'countdown';
+  span.dataset.due = dueDateText;
+  return span;
+}
+
+// Update every countdown on the page now and then once a second
+function startCountdowns() {
+  const tick = () => {
+    document.querySelectorAll('.countdown[data-due]').forEach((span) => {
+      span.textContent = countdownText(span.dataset.due);
+      span.classList.toggle('countdown--late', dueMoment(span.dataset.due) < new Date());
+      span.classList.toggle('countdown--soon', !span.classList.contains('countdown--late')
+        && dueMoment(span.dataset.due) - new Date() < 86400000);
+    });
+  };
+  tick();
+  if (!window.countdownTimer) {
+    window.countdownTimer = setInterval(tick, 1000);
+  }
 }

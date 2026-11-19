@@ -1,7 +1,10 @@
-// My loans: return a tool and report damage (owner: Mayan)
+// My loans and bookings: return a tool, report damage, cancel a booking (owner: Mayan)
 // GET   /api/loans
-// PATCH /api/loans/:id/return   { condition }
-// POST  /api/tools/:id/report   { note }
+// PATCH /api/loans/:id/return            { condition }
+// POST  /api/tools/:id/report            { note }
+// GET   /api/reservations
+// PATCH /api/reservations/:id/cancel
+// GET   /api/fines
 
 const activeList = document.querySelector('#active-list');
 const historyBody = document.querySelector('#history-body');
@@ -21,8 +24,16 @@ function makeLoanRow(loan) {
   title.textContent = loan.toolName;
   const meta = document.createElement('p');
   meta.className = 'row__meta';
-  meta.textContent = `Borrowed ${relativeDay(new Date(loan.checkoutDate)).toLowerCase()} · ${loan.category}`;
+  meta.textContent = `Borrowed ${relativeDay(new Date(loan.checkoutDate)).toLowerCase()} · Due ${shortDate.format(parseDay(loan.dueDate))} `;
+  meta.append(makeCountdown(loan.dueDate));
   body.append(title, meta);
+  if (loan.overdue) {
+    title.append(' ', makeBadge('overdue'));
+    const fine = document.createElement('p');
+    fine.className = 'row__meta fine-note';
+    fine.textContent = `Late fine so far: ${loan.fineSoFar} EGP. It grows every day until you return it.`;
+    body.append(fine);
+  }
 
   // Condition drop-down + Return + Report damage
   const condition = document.createElement('select');
@@ -87,8 +98,12 @@ function showLoans(loans) {
 
 async function returnTool(loan, condition) {
   try {
-    await sendJson(`/loans/${loan.id}/return`, 'PATCH', { condition });
-    showMessage(`${loan.toolName} returned. Thank you!`);
+    const result = await sendJson(`/loans/${loan.id}/return`, 'PATCH', { condition });
+    if (result.fine) {
+      showMessage(`${loan.toolName} returned ${result.fine.daysLate} day(s) late. Fine: ${result.fine.amount} EGP.`, true);
+    } else {
+      showMessage(`${loan.toolName} returned on time. Thank you!`);
+    }
     loadLoans();
   } catch (error) {
     showMessage(error.message, true);
@@ -104,6 +119,104 @@ async function reportDamage(loan) {
   }
 }
 
+// ---------------- Bookings ----------------
+const bookingsList = document.querySelector('#bookings-list');
+
+function makeBookingRow(booking) {
+  const row = document.createElement('li');
+  row.className = 'row';
+
+  const icon = document.createElement('span');
+  icon.className = 'row__icon';
+  icon.append(createIcon('calendar'));
+
+  const body = document.createElement('div');
+  body.className = 'row__body';
+  const title = document.createElement('p');
+  title.className = 'row__title';
+  title.textContent = booking.toolName;
+  const meta = document.createElement('p');
+  meta.className = 'row__meta';
+  meta.textContent = `${shortDate.format(parseDay(booking.startDate))} – ${shortDate.format(parseDay(booking.endDate))}`;
+  body.append(title, meta);
+
+  const actions = document.createElement('div');
+  actions.className = 'loan-actions';
+  actions.append(makeBadge(booking.status));
+
+  if (booking.status === 'active') {
+    const cancelButton = document.createElement('button');
+    cancelButton.type = 'button';
+    cancelButton.className = 'btn btn--ghost btn--sm';
+    cancelButton.textContent = 'Cancel';
+    cancelButton.setAttribute('aria-label', `Cancel booking of ${booking.toolName}`);
+    cancelButton.addEventListener('click', () => cancelBooking(booking));
+    actions.append(cancelButton);
+  }
+
+  row.append(icon, body, actions);
+  return row;
+}
+
+function showBookings(bookings) {
+  // Hide old cancelled or collected bookings
+  const shown = bookings.filter((b) => b.status === 'active' || b.endDate >= todayText());
+  bookingsList.replaceChildren();
+  if (shown.length === 0) {
+    bookingsList.append(emptyMessage('No bookings', 'Book a tool for later from the tools page.'));
+  }
+  shown.forEach((booking) => bookingsList.append(makeBookingRow(booking)));
+  document.querySelector('#bookings-count').textContent = `${shown.filter((b) => b.status === 'active').length} booked`;
+}
+
+async function cancelBooking(booking) {
+  try {
+    await apiRequest(`/reservations/${booking.id}/cancel`, { method: 'PATCH' });
+    showMessage(`Booking of ${booking.toolName} cancelled.`);
+    loadLoans();
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
+// ---------------- Fines ----------------
+const finesList = document.querySelector('#fines-list');
+
+function showFines(result) {
+  const { rules, fines } = result;
+  document.querySelector('#fine-rules').textContent = `${rules.perDay} ${rules.currency} a day late, up to ${rules.max} ${rules.currency}`;
+
+  finesList.replaceChildren();
+  if (fines.length === 0) {
+    finesList.append(emptyMessage('No fines', 'Return tools on time and it stays that way.'));
+  }
+  fines.forEach((fine) => {
+    const row = document.createElement('li');
+    row.className = 'row';
+    const icon = document.createElement('span');
+    icon.className = 'row__icon';
+    icon.append(createIcon('alert'));
+    const body = document.createElement('div');
+    body.className = 'row__body';
+    const title = document.createElement('p');
+    title.className = 'row__title';
+    title.textContent = `${fine.amount} EGP · ${fine.toolName}`;
+    const meta = document.createElement('p');
+    meta.className = 'row__meta';
+    meta.textContent = `${fine.daysLate} day(s) late${fine.note ? ' · ' + fine.note : ''}`;
+    body.append(title, meta);
+    row.append(icon, body, makeBadge(fine.status));
+    finesList.append(row);
+  });
+
+  // Banner: unpaid fines stop you from borrowing or booking
+  const unpaid = fines.filter((f) => f.status === 'unpaid').reduce((sum, f) => sum + f.amount, 0);
+  const banner = document.querySelector('#fine-banner');
+  banner.hidden = unpaid === 0;
+  document.querySelector('#fine-banner-text').textContent =
+    `You owe ${unpaid} EGP in late fines. You cannot borrow or book tools until you pay the garden committee.`;
+}
+
 async function loadLoans() {
   try {
     const loans = await apiRequest('/loans');
@@ -111,6 +224,17 @@ async function loadLoans() {
   } catch (error) {
     activeList.replaceChildren(emptyMessage('Could not load your loans', error.message));
   }
+  try {
+    showBookings(await apiRequest('/reservations'));
+  } catch (error) {
+    bookingsList.replaceChildren(emptyMessage('Could not load your bookings', error.message));
+  }
+  try {
+    showFines(await apiRequest('/fines'));
+  } catch (error) {
+    finesList.replaceChildren(emptyMessage('Could not load your fines', error.message));
+  }
+  startCountdowns();
 }
 
 if (pageAllowed) {
