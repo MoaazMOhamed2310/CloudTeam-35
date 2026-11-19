@@ -86,12 +86,17 @@
       <header class="page-head">
         <div>
           <h1>My loans</h1>
-          <p class="page-head__meta">Return tools here and tell us what condition they are in.</p>
+          <p class="page-head__meta">Return tools on time, see your bookings and any late fines.</p>
         </div>
         <a class="btn btn--outline" href="tools.html">
           <svg class="icon" aria-hidden="true"><use href="#i-tool"/></svg>Browse tools
         </a>
       </header>
+
+      <div class="fine-banner" id="fine-banner" role="alert" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+        <p id="fine-banner-text"></p>
+      </div>
 
       <section class="card" aria-labelledby="active-title">
         <div class="card__head">
@@ -99,6 +104,22 @@
           <span class="badge badge--info" id="active-count">–</span>
         </div>
         <ul class="rows" id="active-list"><li class="empty">Loading…</li></ul>
+      </section>
+
+      <section class="card" aria-labelledby="bookings-title">
+        <div class="card__head">
+          <h2 id="bookings-title">My bookings</h2>
+          <span class="badge badge--info" id="bookings-count">–</span>
+        </div>
+        <ul class="rows" id="bookings-list"><li class="empty">Loading…</li></ul>
+      </section>
+
+      <section class="card" aria-labelledby="fines-title">
+        <div class="card__head">
+          <h2 id="fines-title">My fines</h2>
+          <span class="field__hint" id="fine-rules"></span>
+        </div>
+        <ul class="rows" id="fines-list"><li class="empty">Loading…</li></ul>
       </section>
 
       <section aria-labelledby="history-title">

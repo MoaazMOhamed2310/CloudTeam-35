@@ -152,6 +152,74 @@
         </section>
       </div>
 
+      <section aria-labelledby="overdue-title">
+        <div class="section-head"><h2 id="overdue-title">Overdue loans</h2></div>
+        <div class="card card--flush">
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="visually-hidden">Tools that were not returned on time</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Tool</th>
+                  <th scope="col">Borrowed by</th>
+                  <th scope="col">Due</th>
+                  <th scope="col">Late by</th>
+                  <th scope="col">Fine so far</th>
+                </tr>
+              </thead>
+              <tbody id="overdue-body"><tr><td colspan="5"><p class="empty">Loading…</p></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="fines-title">
+        <div class="section-head">
+          <h2 id="fines-title">Late fines</h2>
+          <span class="field__hint" id="fine-rules"></span>
+        </div>
+        <div class="card card--flush">
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="visually-hidden">Fines for returning tools late</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Resident</th>
+                  <th scope="col">Tool</th>
+                  <th scope="col">Days late</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="fines-body"><tr><td colspan="6"><p class="empty">Loading…</p></td></tr></tbody>
+            </table>
+          </div>
+          <div class="table-foot"><span id="fines-total">–</span></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="bookings-title">
+        <div class="section-head"><h2 id="bookings-title">Bookings</h2></div>
+        <div class="card card--flush">
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="visually-hidden">Tool bookings by residents</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Tool</th>
+                  <th scope="col">Booked by</th>
+                  <th scope="col">Dates</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="bookings-body"><tr><td colspan="5"><p class="empty">Loading…</p></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 
