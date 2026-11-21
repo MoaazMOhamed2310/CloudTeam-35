@@ -1,0 +1,19 @@
+# Floci: local AWS emulator (API Gateway, Lambda, Secrets Manager, S3, IAM, CloudWatch...)
+# Start:  docker compose up -d      Stop:  docker compose down
+# Every service's deploy-floci.ps1 talks to it on http://localhost:4566
+services:
+  floci:
+    image: floci/floci:latest
+    container_name: floci
+    ports:
+      - "4566:4566"
+    environment:
+      FLOCI_STORAGE_MODE: persistent                 # keep everything after a restart
+      FLOCI_STORAGE_PERSISTENT_PATH: /data
+      FLOCI_SERVICES_LAMBDA_INIT_TIMEOUT_SECONDS: "60" # first start of a Node Lambda can be slow
+    volumes:
+      - floci-data:/data                             # Docker volume, outside the project folder
+      - /var/run/docker.sock:/var/run/docker.sock    # Lambda runs each function in a Docker container
+
+volumes:
+  floci-data:
