@@ -12,7 +12,7 @@ const API_URLS = isLocal
       duties: 'http://localhost:3002/api'
     }
   : {
-      auth: 'https://YOUR-AUTH-SERVICE.vercel.app/api',
+          auth: 'https://garden-auth.vercel.app/api',
       tools: 'https://cloud-psi-five.vercel.app/api',
       duties: 'https://YOUR-DUTIES-SERVICE.vercel.app/api'
     };
