@@ -1,18 +1,25 @@
-// The addresses of the three backend services. This is the only file that changes between laptop and cloud (Lab 5).
+// The addresses of the three backend services. This is the only file that changes between laptop, Floci and cloud (Lab 5).
 // Each service has its own backend and its own Vercel deployment:
 //   auth-service   (Moaaz)    /auth, /users, /plots, /applications
-//   tools-service  (Mayan)    /tools, /loans, /reservations
+//   tools-service  (Mayan)    /tools, /loans, /reservations, /fines
 //   duties-service (Mahmoud)  /duties, /audit-logs
 const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
+// On the laptop each service runs either with "npm start" (ports 3000-3002) or on Floci
+// (API Gateway + Lambda, port 4566). Each owner switches their own service here.
+const ON_FLOCI = { auth: true, tools: false, duties: false };
+const FLOCI_API = (name) => `http://localhost:4566/restapis/${name}/prod/_user_request_/api`;
+
+const LOCAL_URLS = {
+  auth: ON_FLOCI.auth ? FLOCI_API('garden-auth') : 'http://localhost:3000/api',
+  tools: ON_FLOCI.tools ? FLOCI_API('garden-tools') : 'http://localhost:3001/api',
+  duties: ON_FLOCI.duties ? FLOCI_API('garden-duties') : 'http://localhost:3002/api'
+};
+
 const API_URLS = isLocal
-  ? {
-      auth: 'http://localhost:3000/api',
-      tools: 'http://localhost:3001/api',
-      duties: 'http://localhost:3002/api'
-    }
+  ? LOCAL_URLS
   : {
-          auth: 'https://garden-auth.vercel.app/api',
+      auth: 'https://garden-auth.vercel.app/api',
       tools: 'https://cloud-psi-five.vercel.app/api',
       duties: 'https://YOUR-DUTIES-SERVICE.vercel.app/api'
     };
