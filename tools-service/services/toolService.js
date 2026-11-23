@@ -188,10 +188,37 @@ async function settleFine(id, status, note) {
   return findFine(id);
 }
 
+// ---------------- Damage reports ----------------
+async function readAllDamageReports() {
+  return sql`
+    SELECT damage_reports.id, damage_reports.tool_id AS "toolId", tools.name AS "toolName",
+           damage_reports.user_id AS "userId", users.name AS "userName",
+           damage_reports.note, (damage_reports.photo_key IS NOT NULL) AS "hasPhoto",
+           damage_reports.photo_key AS "photoKey", damage_reports.created_at AS "createdAt"
+    FROM damage_reports
+    JOIN tools ON tools.id = damage_reports.tool_id
+    JOIN users ON users.id = damage_reports.user_id
+    ORDER BY damage_reports.id DESC`;
+}
+
+async function findDamageReport(id) {
+  const reports = await readAllDamageReports();
+  return reports.find((report) => report.id === id) || null;
+}
+
+async function createDamageReport(toolId, userId, note, photoKey) {
+  const rows = await sql`
+    INSERT INTO damage_reports (tool_id, user_id, note, photo_key)
+    VALUES (${toolId}, ${userId}, ${note}, ${photoKey})
+    RETURNING id`;
+  return findDamageReport(rows[0].id);
+}
+
 module.exports = {
   readTools, findTool, createTool, updateTool, setCondition,
   readAllLoans, readLoansOfUser, readOverdueLoans, findLoan, createLoan, returnLoan,
   readAllReservations, readReservationsOfUser, findReservation,
   findOverlappingReservations, readUpcomingForTool, createReservation, setReservationStatus,
-  readAllFines, readFinesOfUser, findFine, createFine, settleFine
+  readAllFines, readFinesOfUser, findFine, createFine, settleFine,
+  readAllDamageReports, findDamageReport, createDamageReport
 };

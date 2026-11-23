@@ -23,8 +23,8 @@ app.use(cors({
   origin: allowedOrigins
 }));
 
-// Read JSON bodies into req.body
-app.use(express.json());
+// Read JSON bodies into req.body (2 MB: a 1 MB damage photo is about 1.4 MB as base64)
+app.use(express.json({ limit: '2mb' }));
 
 // Root route and health check (Lab 5)
 app.get('/', (req, res) => {
@@ -40,6 +40,7 @@ app.use('/api/tools', require('./routes/tools'));
 app.use('/api/loans', require('./routes/loans'));
 app.use('/api/reservations', require('./routes/reservations'));
 app.use('/api/fines', require('./routes/fines'));
+app.use('/api/damage-reports', require('./routes/damageReports'));
 
 // Route not found
 app.use((req, res) => {
@@ -50,6 +51,11 @@ app.use((req, res) => {
 
 // Error handler (4 parameters, registered last)
 app.use((error, req, res, next) => {
+  if (error.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: { code: 'TOO_LARGE', message: 'The request is too large.' }
+    });
+  }
   if (error.type === 'entity.parse.failed') {
     return res.status(400).json({
       error: { code: 'VALIDATION_ERROR', message: 'Request body is not valid JSON.' }
