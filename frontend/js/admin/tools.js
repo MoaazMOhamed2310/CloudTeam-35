@@ -6,6 +6,8 @@
 // GET   /api/loans/overdue         tools that were not returned on time
 // GET   /api/reservations          every booking
 // PATCH /api/reservations/:id/cancel
+// GET   /api/damage-reports        every damage report
+// GET   /api/damage-reports/:id/photo   the photo, read from S3
 // GET   /api/fines                 every fine
 // PATCH /api/fines/:id/pay         mark a fine as paid
 // PATCH /api/fines/:id/waive       { reason }  cancel a fine
@@ -146,6 +148,53 @@ function showOverdue(loans) {
   startCountdowns();
 }
 
+// ---------------- Damage reports ----------------
+const damageBody = document.querySelector('#damage-body');
+
+function showDamageReports(reports) {
+  damageBody.replaceChildren();
+  if (reports.length === 0) {
+    damageBody.append(emptyRow(5, 'No damage reports'));
+  }
+  reports.forEach((report) => {
+    const photoCell = document.createElement('div');
+    if (report.hasPhoto) {
+      const view = document.createElement('button');
+      view.type = 'button';
+      view.className = 'btn btn--ghost btn--sm';
+      view.textContent = 'View photo';
+      view.setAttribute('aria-label', `View the photo of ${report.toolName}`);
+      view.addEventListener('click', () => showPhoto(report, photoCell));
+      photoCell.append(view);
+    } else {
+      photoCell.textContent = 'No photo';
+    }
+
+    const row = document.createElement('tr');
+    row.append(
+      makeCell('Tool', report.toolName),
+      makeCell('Reported by', report.userName),
+      makeCell('What is wrong', report.note),
+      makeCell('Date', shortDate.format(new Date(report.createdAt))),
+      makeCell('Photo', photoCell)
+    );
+    damageBody.append(row);
+  });
+}
+
+async function showPhoto(report, cell) {
+  try {
+    const photo = await apiRequest(`/damage-reports/${report.id}/photo`);
+    const image = document.createElement('img');
+    image.className = 'damage-photo';
+    image.alt = `Damage photo of ${report.toolName}`;
+    image.src = `data:${photo.contentType};base64,${photo.data}`;
+    cell.replaceChildren(image);
+  } catch (error) {
+    showMessage(error.message, true);
+  }
+}
+
 // ---------------- Fines ----------------
 const finesBody = document.querySelector('#fines-body');
 
@@ -276,6 +325,7 @@ async function loadTools() {
   try {
     showOverdue(await apiRequest('/loans/overdue'));
     showFines(await apiRequest('/fines'));
+    showDamageReports(await apiRequest('/damage-reports'));
     showBookings(await apiRequest('/reservations'));
   } catch (error) {
     overdueBody.replaceChildren(emptyRow(5, 'Could not load overdue loans', error.message));

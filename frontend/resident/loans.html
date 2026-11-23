@@ -106,6 +106,34 @@
         <ul class="rows" id="active-list"><li class="empty">Loading…</li></ul>
       </section>
 
+      <section class="card" aria-labelledby="report-title" id="report-card" hidden>
+        <div class="card__head">
+          <h2 id="report-title">Report damage</h2>
+          <span class="field__hint">The committee will check the tool</span>
+        </div>
+        <form class="form" id="report-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="report-tool">Tool</label>
+            <select class="select" id="report-tool" required></select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="report-note">What is wrong?</label>
+            <textarea class="textarea" id="report-note" maxlength="300" required placeholder="For example: the handle is cracked"></textarea>
+          </div>
+          <div class="field">
+            <label class="field__label" for="report-photo">Photo (optional)</label>
+            <input class="input" id="report-photo" type="file" accept="image/jpeg,image/png,image/webp">
+            <p class="field__hint">JPEG, PNG or WebP, up to 1 MB. Only you and the committee can see it.</p>
+            <img class="damage-photo" id="report-preview" alt="Preview of the damage photo" hidden>
+          </div>
+          <p class="field__error" id="report-form-error" role="alert"></p>
+          <div class="form-actions">
+            <button class="btn btn--ghost" type="button" id="report-cancel">Cancel</button>
+            <button class="btn btn--primary" type="submit">Send report</button>
+          </div>
+        </form>
+      </section>
+
       <section class="card" aria-labelledby="bookings-title">
         <div class="card__head">
           <h2 id="bookings-title">My bookings</h2>

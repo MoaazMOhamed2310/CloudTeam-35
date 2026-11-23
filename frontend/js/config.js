@@ -1,13 +1,13 @@
 // The addresses of the three backend services. This is the only file that changes between laptop, Floci and cloud (Lab 5).
 // Each service has its own backend and its own Vercel deployment:
 //   auth-service   (Moaaz)    /auth, /users, /plots, /applications
-//   tools-service  (Mayan)    /tools, /loans, /reservations, /fines
+//   tools-service  (Mayan)    /tools, /loans, /reservations, /fines, /damage-reports
 //   duties-service (Mahmoud)  /duties, /audit-logs
 const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
 // On the laptop each service runs either with "npm start" (ports 3000-3002) or on Floci
 // (API Gateway + Lambda, port 4566). Each owner switches their own service here.
-const ON_FLOCI = { auth: true, tools: false, duties: false };
+const ON_FLOCI = { auth: true, tools: true, duties: false };
 const FLOCI_API = (name) => `http://localhost:4566/restapis/${name}/prod/_user_request_/api`;
 
 const LOCAL_URLS = {
@@ -26,7 +26,7 @@ const API_URLS = isLocal
 
 // Which service answers which path
 function apiBaseFor(path) {
-  if (path.startsWith('/tools') || path.startsWith('/loans') || path.startsWith('/reservations') || path.startsWith('/fines')) {
+  if (path.startsWith('/tools') || path.startsWith('/loans') || path.startsWith('/reservations') || path.startsWith('/fines') || path.startsWith('/damage-reports')) {
     return API_URLS.tools;
   }
   if (path.startsWith('/duties') || path.startsWith('/audit-logs')) {

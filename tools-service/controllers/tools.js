@@ -3,7 +3,7 @@
 // POST  /api/tools                      { name, category, condition }   (admin)
 // PATCH /api/tools/:id                  { name, category, condition }   (admin)
 // POST  /api/tools/:id/checkout         { days }  borrow a tool for 1-14 days (resident)
-// POST  /api/tools/:id/report           report the tool as damaged      (the borrower)
+// POST  /api/tools/:id/report           { note, photo }  report damage, photo goes to S3 (the borrower)
 // GET   /api/tools/:id/reservations     upcoming booked dates of a tool
 // POST  /api/tools/:id/reservations     { startDate, endDate }  book a tool (resident)
 //
@@ -16,6 +16,9 @@ const toolService = require('../services/toolService');
 const auditService = require('../services/auditService');
 const { sendError, checkText, toId } = require('../utils/helpers');
 const { isDateText, todayText, addDays, daysBetween } = require('../utils/dates');
+const { MAX_PHOTO_BYTES, detectImageType, decodePhoto } = require('../utils/images');
+const photoStore = require('../services/photoStore');
+const { randomUUID } = require('crypto');
 
 const conditions = new Set(['good', 'fair', 'damaged']);
 
@@ -150,6 +153,32 @@ async function checkoutTool(req, res, next) {
 
 async function reportDamage(req, res, next) {
   try {
+    const { note, photo } = req.body || {};
+    const problem = checkText(note, 'Note', 3, 300);
+    if (problem) {
+      return sendError(res, 400, 'VALIDATION_ERROR', problem);
+    }
+
+    // Optional photo: checked before anything is saved
+    let photoBuffer = null;
+    let image = null;
+    if (photo !== undefined && photo !== null && photo !== '') {
+      if (!photoStore.isEnabled()) {
+        return sendError(res, 400, 'PHOTOS_UNAVAILABLE', 'Photo upload is not available on this server. Send the report without a photo.');
+      }
+      photoBuffer = decodePhoto(photo);
+      if (!photoBuffer || photoBuffer.length === 0) {
+        return sendError(res, 400, 'VALIDATION_ERROR', 'The photo could not be read.');
+      }
+      if (photoBuffer.length > MAX_PHOTO_BYTES) {
+        return sendError(res, 400, 'VALIDATION_ERROR', 'The photo must be 1 MB or smaller.');
+      }
+      image = detectImageType(photoBuffer);
+      if (!image) {
+        return sendError(res, 400, 'VALIDATION_ERROR', 'The photo must be a JPEG, PNG or WebP image.');
+      }
+    }
+
     const toolId = toId(req.params.id);
     const tool = toolId ? await toolService.findTool(toolId) : null;
     if (!tool) {
@@ -163,9 +192,20 @@ async function reportDamage(req, res, next) {
       return sendError(res, 403, 'FORBIDDEN', 'You can only report a tool you have borrowed.');
     }
 
+    // The server picks the file name, so nothing from the user ends up in the S3 key
+    let photoKey = null;
+    if (photoBuffer) {
+      photoKey = `damage/${toolId}/${randomUUID()}.${image.ext}`;
+      await photoStore.savePhoto(photoKey, photoBuffer, image.type);
+    }
+
+    const report = await toolService.createDamageReport(toolId, req.user.id, note.trim(), photoKey);
     await toolService.setCondition(toolId, 'damaged');
-    await auditService.addLog(req.user.id, 'tool.report', `Reported ${tool.name} as damaged`);
-    res.status(200).json(await toolService.findTool(toolId));
+    await auditService.addLog(req.user.id, 'tool.report',
+      `Reported ${tool.name} as damaged${photoKey ? ' (with photo)' : ''}`);
+
+    const { photoKey: hidden, ...publicReport } = report;   // the S3 key stays on the server
+    res.status(201).json({ tool: await toolService.findTool(toolId), report: publicReport });
   } catch (error) {
     next(error);
   }

@@ -1,7 +1,7 @@
 // My loans and bookings: return a tool, report damage, cancel a booking (owner: Mayan)
 // GET   /api/loans
 // PATCH /api/loans/:id/return            { condition }
-// POST  /api/tools/:id/report            { note }
+// POST  /api/tools/:id/report            { note, photo }  the photo is saved in S3
 // GET   /api/reservations
 // PATCH /api/reservations/:id/cancel
 // GET   /api/fines
@@ -68,7 +68,10 @@ function makeLoanRow(loan) {
   return row;
 }
 
+let currentLoans = [];
+
 function showLoans(loans) {
+  currentLoans = loans;
   const onLoan = loans.filter((l) => l.status === 'on_loan');
   const returned = loans.filter((l) => l.status === 'returned');
 
@@ -110,14 +113,83 @@ async function returnTool(loan, condition) {
   }
 }
 
-async function reportDamage(loan) {
-  try {
-    await sendJson(`/tools/${loan.toolId}/report`, 'POST', { note: 'Reported by the borrower' });
-    showMessage(`Thanks, the committee knows ${loan.toolName} is damaged.`);
-  } catch (error) {
-    showMessage(error.message, true);
-  }
+// ---------------- Report damage (with an optional photo for S3) ----------------
+const MAX_PHOTO_BYTES = 1024 * 1024;
+const reportCard = document.querySelector('#report-card');
+const reportForm = document.querySelector('#report-form');
+const reportTool = document.querySelector('#report-tool');
+const reportNote = document.querySelector('#report-note');
+const reportPhoto = document.querySelector('#report-photo');
+const reportPreview = document.querySelector('#report-preview');
+const reportError = document.querySelector('#report-form-error');
+let photoData = null;   // the chosen photo as a data: URL
+
+function reportDamage(loan) {
+  // Only tools the resident has right now can be reported
+  reportTool.replaceChildren();
+  currentLoans.filter((l) => l.status === 'on_loan').forEach((l) => {
+    const option = document.createElement('option');
+    option.value = l.toolId;
+    option.textContent = l.toolName;
+    reportTool.append(option);
+  });
+  reportTool.value = String(loan.toolId);
+  reportCard.hidden = false;
+  reportCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  reportNote.focus();
 }
+
+function closeReport() {
+  reportForm.reset();
+  photoData = null;
+  reportPreview.hidden = true;
+  reportError.textContent = '';
+  reportCard.hidden = true;
+}
+
+reportPhoto.addEventListener('change', () => {
+  reportError.textContent = '';
+  photoData = null;
+  reportPreview.hidden = true;
+  const file = reportPhoto.files[0];
+  if (!file) return;
+
+  // Checked here for a quick message; the server checks again (size and real file type)
+  if (file.size > MAX_PHOTO_BYTES) {
+    reportError.textContent = 'The photo must be 1 MB or smaller.';
+    reportPhoto.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.addEventListener('load', () => {
+    photoData = reader.result;
+    reportPreview.src = photoData;
+    reportPreview.hidden = false;
+  });
+  reader.readAsDataURL(file);
+});
+
+document.querySelector('#report-cancel').addEventListener('click', closeReport);
+
+reportForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const note = reportNote.value.trim();
+  if (note.length < 3) {
+    reportError.textContent = 'Please tell us what is wrong (at least 3 characters).';
+    return;
+  }
+  try {
+    reportError.textContent = '';
+    const body = { note };
+    if (photoData) body.photo = photoData;
+    const result = await sendJson(`/tools/${reportTool.value}/report`, 'POST', body);
+    showMessage(`Thanks, the committee knows ${result.tool.name} is damaged${result.report.hasPhoto ? ' and has your photo' : ''}.`);
+    closeReport();
+    loadLoans();
+  } catch (error) {
+    reportError.textContent = error.message;
+  }
+});
 
 // ---------------- Bookings ----------------
 const bookingsList = document.querySelector('#bookings-list');
