@@ -1,0 +1,51 @@
+/* ==========================================================================
+   duties.css  -  Watering duties and Audit log pages (owner: Mahmoud)
+   Colours and sizes only from tokens.css
+   ========================================================================== */
+
+/* ---------- 7-day forecast strip ---------- */
+.forecast {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(84px, 1fr));
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+.forecast > .empty { grid-column: 1 / -1; }
+.forecast__day {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  text-align: center;
+}
+.forecast__day--rain {
+  background: var(--tone-info-bg);
+  border-color: transparent;
+  color: var(--tone-info-fg);
+}
+.forecast__name { font-weight: var(--fw-bold); }
+.forecast__date { color: var(--c-text-muted); font-size: var(--fs-xs); }
+.forecast__day--rain .forecast__date { color: inherit; }
+.forecast__icon { font-size: 1.5rem; margin: var(--space-1) 0; }
+.forecast__temp { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.forecast__rain { font-size: var(--fs-xs); }
+
+/* ---------- Duties ---------- */
+.check--later { opacity: 0.45; }
+.duty-actions { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; align-items: center; }
+.duty-row--overdue td { background: var(--tone-danger-bg); }
+.input--sm { min-height: 36px; width: 10.5rem; padding: 0 var(--space-3); font-size: var(--fs-sm); }
+
+/* ---------- Audit log ---------- */
+.log-action {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--c-surface-soft);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.log-row--warning td { background: var(--tone-danger-bg); color: var(--tone-danger-fg); }

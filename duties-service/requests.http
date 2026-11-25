@@ -1,0 +1,134 @@
+### =====================================================================
+### requests.http  -  duties-service (Mahmoud)
+### Click "Send Request" above each request. Start the services first: npm run dev
+### auth-service (port 3000) must run too: sign-in and the plot/resident checks go there.
+### =====================================================================
+
+@authUrl = http://localhost:3000/api
+@baseUrl = http://localhost:3002/api
+
+### Health (no database needed)
+GET {{baseUrl}}/health
+
+### ---------------- Sign in (auth-service) ----------------
+
+### Sign in as the resident
+# @name resident
+POST {{authUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "amira@garden.test", "password": "password123" }
+
+### Sign in as the admin (created with: npm run create-admin -- admin@garden.test "Garden Admin" "admin-password-123")
+# @name admin
+POST {{authUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@garden.test", "password": "admin-password-123" }
+
+### Residents and plots to choose from (auth-service, admin)
+GET {{authUrl}}/users?role=resident
+Authorization: Bearer {{admin.response.body.token}}
+
+###
+GET {{authUrl}}/plots
+Authorization: Bearer {{admin.response.body.token}}
+
+### ---------------- Forecast (Open-Meteo) ----------------
+
+### Normal: 7-day forecast
+GET {{baseUrl}}/duties/forecast
+Authorization: Bearer {{resident.response.body.token}}
+
+### Normal: one day (put today's date here)
+GET {{baseUrl}}/duties/forecast?date=2026-11-24
+Authorization: Bearer {{resident.response.body.token}}
+
+### Invalid: bad date -> 400
+GET {{baseUrl}}/duties/forecast?date=tomorrow
+Authorization: Bearer {{resident.response.body.token}}
+
+### ---------------- Watering duties ----------------
+
+### Admin creates a duty (change plotId, userId and the date to real ones) -> 201
+# @name duty
+POST {{baseUrl}}/duties
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "plotId": 1, "userId": 2, "dutyDate": "2026-11-24" }
+
+### Same plot, same day again -> 409 DUTY_EXISTS
+POST {{baseUrl}}/duties
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "plotId": 1, "userId": 2, "dutyDate": "2026-11-24" }
+
+### Invalid: date in the past -> 400
+POST {{baseUrl}}/duties
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "plotId": 1, "userId": 2, "dutyDate": "2020-01-01" }
+
+### Invalid: plot that does not exist -> 400 PLOT_NOT_FOUND
+POST {{baseUrl}}/duties
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "plotId": 9999, "userId": 2, "dutyDate": "2026-11-25" }
+
+### Security: a resident tries to create a duty -> 403
+POST {{baseUrl}}/duties
+Authorization: Bearer {{resident.response.body.token}}
+Content-Type: application/json
+
+{ "plotId": 1, "userId": 2, "dutyDate": "2026-11-25" }
+
+### Security: no token -> 401
+GET {{baseUrl}}/duties
+
+### My duties (resident sees only their own, with rain info)
+GET {{baseUrl}}/duties
+Authorization: Bearer {{resident.response.body.token}}
+
+### All duties (admin), only the open ones
+GET {{baseUrl}}/duties?status=pending
+Authorization: Bearer {{admin.response.body.token}}
+
+### Admin moves the duty to another day
+PATCH {{baseUrl}}/duties/{{duty.response.body.id}}
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "dutyDate": "2026-11-26" }
+
+### Resident marks the duty done (before its day -> 409 DUTY_NOT_DUE)
+PATCH {{baseUrl}}/duties/{{duty.response.body.id}}/complete
+Authorization: Bearer {{resident.response.body.token}}
+
+### Admin cancels a duty
+PATCH {{baseUrl}}/duties/{{duty.response.body.id}}
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "status": "cancelled" }
+
+### Unknown duty -> 404
+PATCH {{baseUrl}}/duties/99999/complete
+Authorization: Bearer {{resident.response.body.token}}
+
+### ---------------- Audit log ----------------
+
+### Admin reads the audit log
+GET {{baseUrl}}/audit-logs
+Authorization: Bearer {{admin.response.body.token}}
+
+### Only duty actions
+GET {{baseUrl}}/audit-logs?action=duty
+Authorization: Bearer {{admin.response.body.token}}
+
+### Security: a resident reads the audit log -> 403
+GET {{baseUrl}}/audit-logs
+Authorization: Bearer {{resident.response.body.token}}
