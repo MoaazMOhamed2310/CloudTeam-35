@@ -21,7 +21,7 @@ const API_URLS = isLocal
   : {
       auth: 'https://garden-auth.vercel.app/api',
       tools: 'https://cloud-psi-five.vercel.app/api',
-      duties: 'https://YOUR-DUTIES-SERVICE.vercel.app/api'
+     duties: 'https://garden-duties.vercel.app/api'
     };
 
 // Which service answers which path
