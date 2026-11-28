@@ -293,6 +293,7 @@ async function loadLoans() {
   try {
     const loans = await apiRequest('/loans');
     showLoans(loans);
+        funCheckLoans(loans);
   } catch (error) {
     activeList.replaceChildren(emptyMessage('Could not load your loans', error.message));
   }

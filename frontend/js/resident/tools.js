@@ -258,6 +258,7 @@ bookForm.addEventListener('submit', async (event) => {
     bookError.textContent = '';
     const booking = await sendJson(`/tools/${bookTool.value}/reservations`, 'POST', { startDate, endDate });
     showMessage(`${booking.toolName} booked. Find it under My loans.`);
+        funShow('cow', `${booking.toolName} booked`);
     closeBooking();
   } catch (error) {
     bookError.textContent = error.message;
