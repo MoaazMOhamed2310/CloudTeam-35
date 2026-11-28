@@ -102,14 +102,14 @@
             <input class="input" id="plot-search" type="search" placeholder="Search by plot or bed" maxlength="40">
           </div>
           <div class="chips" role="group" aria-label="Filter by status" id="status-chips">
-            <button class="chip" type="button" data-status="" aria-pressed="true">All</button>
-            <button class="chip" type="button" data-status="available" aria-pressed="false">Available</button>
-            <button class="chip" type="button" data-status="assigned" aria-pressed="false">Assigned</button>
-            <button class="chip" type="button" data-status="maintenance" aria-pressed="false">Maintenance</button>
+            <button class="chip" type="button" data-status="" aria-pressed="true">All <span class="chip__count" data-count="">0</span></button>
+            <button class="chip" type="button" data-status="available" aria-pressed="false">Available <span class="chip__count" data-count="available">0</span></button>
+            <button class="chip" type="button" data-status="assigned" aria-pressed="false">Assigned <span class="chip__count" data-count="assigned">0</span></button>
+            <button class="chip" type="button" data-status="maintenance" aria-pressed="false">Maintenance <span class="chip__count" data-count="maintenance">0</span></button>
           </div>
         </div>
         <p class="field__hint count-line" id="plots-count" aria-live="polite"></p>
-        <div class="grid-cards" id="plots-grid"><p class="empty">Loading…</p></div>
+        <div class="grid-cards plots-grid" id="plots-grid"><p class="empty">Loading…</p></div>
       </section>
 
     </main>
