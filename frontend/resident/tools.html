@@ -88,9 +88,14 @@
           <h1>Shared tools</h1>
           <p class="page-head__meta">Borrow a tool from the shed. Please return it when you are done.</p>
         </div>
-        <a class="btn btn--outline" href="loans.html">
-          <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>My loans
-        </a>
+        <div class="page-head__actions">
+          <button class="btn btn--primary" type="button" id="open-booking">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Book for later
+          </button>
+          <a class="btn btn--outline" href="loans.html">
+            <svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>My loans
+          </a>
+        </div>
       </header>
 
       <section class="card" aria-labelledby="tools-title">
@@ -105,41 +110,17 @@
           <select class="select select--sm" id="tool-category">
             <option value="">All categories</option>
           </select>
-          <label class="field__hint"><input type="checkbox" id="only-available"> Only available</label>
+        </div>
+        <div class="tool-tabs" role="group" aria-label="Show tools by status">
+          <button class="tool-tab is-active" type="button" data-filter="all" aria-pressed="true">All <span data-count="all">0</span></button>
+          <button class="tool-tab tool-tab--available" type="button" data-filter="available" aria-pressed="false">Available <span data-count="available">0</span></button>
+          <button class="tool-tab tool-tab--on_loan" type="button" data-filter="on_loan" aria-pressed="false">On loan <span data-count="on_loan">0</span></button>
+          <button class="tool-tab tool-tab--damaged" type="button" data-filter="damaged" aria-pressed="false">Damaged <span data-count="damaged">0</span></button>
         </div>
         <p class="field__hint count-line" id="tools-count" aria-live="polite"></p>
         <div class="grid-cards" id="tools-grid"><p class="empty">Loading…</p></div>
       </section>
 
-      <section class="card" aria-labelledby="book-title">
-        <div class="card__head">
-          <h2 id="book-title">Book a tool for later</h2>
-          <span class="field__hint">Up to 7 days, up to 30 days ahead</span>
-        </div>
-        <form class="form" id="book-form" novalidate>
-          <div class="field">
-            <label class="field__label" for="book-tool">Tool</label>
-            <select class="select" id="book-tool" required></select>
-            <p class="field__hint" id="book-taken" aria-live="polite"></p>
-          </div>
-          <div class="form-row">
-            <div class="field">
-              <label class="field__label" for="book-start">From</label>
-              <input class="input" id="book-start" type="date" required>
-            </div>
-            <div class="field">
-              <label class="field__label" for="book-end">Until</label>
-              <input class="input" id="book-end" type="date" required>
-            </div>
-          </div>
-          <p class="field__error" id="book-form-error" role="alert"></p>
-          <div class="form-actions">
-            <button class="btn btn--primary" type="submit">
-              <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Book tool
-            </button>
-          </div>
-        </form>
-      </section>
 
     </main>
   </div>
@@ -150,6 +131,46 @@
       <span>Weather data: Open-Meteo</span>
     </div>
   </footer>
+
+  <!-- Booking window: opens from "Book for later" (top of the page or on a tool card) -->
+  <dialog class="modal" id="book-dialog" aria-labelledby="book-title">
+    <form class="form" id="book-form" novalidate>
+      <div class="modal__head">
+        <div>
+          <h2 id="book-title">Book a tool for later</h2>
+          <p class="field__hint">Up to 7 days, up to 30 days ahead</p>
+        </div>
+        <button class="btn btn--ghost btn--sm" type="button" id="book-close" aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+      <div class="modal__tool">
+        <div class="tool-card__pic tool-card__pic--sm"><img class="tool-pic" id="book-pic" alt=""></div>
+        <div class="field">
+          <label class="field__label" for="book-tool">Tool</label>
+          <select class="select" id="book-tool" required></select>
+        </div>
+      </div>
+      <p class="field__hint" id="book-taken" aria-live="polite"></p>
+      <div class="form-row">
+        <div class="field">
+          <label class="field__label" for="book-start">From</label>
+          <input class="input" id="book-start" type="date" required>
+        </div>
+        <div class="field">
+          <label class="field__label" for="book-end">Until</label>
+          <input class="input" id="book-end" type="date" required>
+        </div>
+      </div>
+      <p class="field__error" id="book-form-error" role="alert"></p>
+      <div class="form-actions">
+        <button class="btn btn--ghost" type="button" id="book-cancel">Cancel</button>
+        <button class="btn btn--primary" type="submit">
+          <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Book tool
+        </button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
 

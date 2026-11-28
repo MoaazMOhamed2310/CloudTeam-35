@@ -7,32 +7,65 @@
 const toolsGrid = document.querySelector('#tools-grid');
 const toolSearch = document.querySelector('#tool-search');
 const categorySelect = document.querySelector('#tool-category');
-const onlyAvailable = document.querySelector('#only-available');
+const statusTabs = document.querySelectorAll('.tool-tab');
 
 let allTools = [];
+let statusFilter = 'all';
+
+// Each tool shows a photo from frontend/img/tools/<name>.jpg.
+// If that photo is not there yet, the drawing <name>.svg is shown instead.
+const TOOL_PICTURES = [
+  ['fork', 'fork'], ['spade', 'spade'], ['shovel', 'spade'], ['rake', 'rake'],
+  ['wheelbarrow', 'wheelbarrow'], ['shear', 'shears'], ['pruner', 'shears'],
+  ['watering', 'watering-can'], ['hose', 'hose'], ['trowel', 'trowel'],
+  ['glove', 'gloves'], ['shed', 'shed'], ['basket', 'basket']
+];
+
+function pictureName(tool) {
+  const name = tool.name.toLowerCase();
+  const match = TOOL_PICTURES.find(([word]) => name.includes(word));
+  return match ? match[1] : 'default';
+}
+
+function makeToolPicture(tool, extraClass = '') {
+  const img = document.createElement('img');
+  img.className = `tool-pic ${extraClass}`.trim();
+  img.alt = '';
+  img.loading = 'lazy';
+  setToolPicture(img, tool);
+  return img;
+}
+
+function setToolPicture(img, tool) {
+  const name = pictureName(tool);
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = `../img/tools/${name}.svg`;
+  };
+  img.src = `../img/tools/${name}.jpg`;
+}
 
 function makeToolCard(tool) {
   const card = document.createElement('article');
-  card.className = `tile tool-tile tool-tile--${tool.status}`;
+  card.className = `tile tool-card tool-card--${tool.status}`;
 
-  const head = document.createElement('div');
-  head.className = 'tile__head';
-  const icon = document.createElement('span');
-  icon.className = 'row__icon';
-  icon.append(createIcon('tool'));
-  const titles = document.createElement('div');
+  const picture = document.createElement('div');
+  picture.className = 'tool-card__pic';
+  picture.append(makeToolPicture(tool));
+
   const title = document.createElement('h3');
   title.className = 'tile__title';
   title.textContent = tool.name;
   const category = document.createElement('p');
   category.className = 'row__meta';
   category.textContent = tool.category;
-  titles.append(title, category);
-  head.append(icon, titles);
 
-  const condition = document.createElement('p');
-  condition.className = 'tile__meta';
+  const badges = document.createElement('div');
+  badges.className = 'tool-card__badges';
+  const condition = document.createElement('span');
+  condition.className = 'badge badge--neutral';
   condition.textContent = `Condition: ${statusText(tool.condition)}`;
+  badges.append(condition, makeBadge(tool.status));
 
   const button = document.createElement('button');
   button.type = 'button';
@@ -42,24 +75,20 @@ function makeToolCard(tool) {
   button.setAttribute('aria-label', `Borrow ${tool.name}`);
   button.addEventListener('click', () => borrowTool(tool));
 
-  // "Book" fills in the booking form below
+  // "Book for later" opens the booking window with this tool chosen
   const bookButton = document.createElement('button');
   bookButton.type = 'button';
-  bookButton.className = 'btn btn--ghost btn--sm';
-  bookButton.textContent = 'Book';
+  bookButton.className = 'btn btn--outline btn--sm';
+  bookButton.textContent = 'Book for later';
   bookButton.disabled = tool.condition === 'damaged';
   bookButton.setAttribute('aria-label', `Book ${tool.name} for later`);
-  bookButton.addEventListener('click', () => chooseToolToBook(tool));
+  bookButton.addEventListener('click', () => openBooking(tool));
 
   const actions = document.createElement('div');
-  actions.className = 'tile__actions';
-  actions.append(bookButton, button);
+  actions.className = 'tool-card__actions';
+  actions.append(button, bookButton);
 
-  const foot = document.createElement('div');
-  foot.className = 'tile__foot';
-  foot.append(makeBadge(tool.status), actions);
-
-  card.append(head, condition, foot);
+  card.append(picture, title, category, badges, actions);
   return card;
 }
 
@@ -69,8 +98,8 @@ function showTools() {
   const shown = allTools.filter((tool) => {
     const textMatches = tool.name.toLowerCase().includes(search);
     const categoryMatches = categorySelect.value === '' || tool.category === categorySelect.value;
-    const availableMatches = !onlyAvailable.checked || tool.status === 'available';
-    return textMatches && categoryMatches && availableMatches;
+    const statusMatches = statusFilter === 'all' || tool.status === statusFilter;
+    return textMatches && categoryMatches && statusMatches;
   });
 
   toolsGrid.replaceChildren();
@@ -81,7 +110,25 @@ function showTools() {
 
   const free = allTools.filter((t) => t.status === 'available').length;
   document.querySelector('#tools-count').textContent = `Showing ${shown.length} of ${allTools.length} tools · ${free} available now`;
+
+  // Numbers on the status tabs
+  document.querySelector('[data-count="all"]').textContent = allTools.length;
+  ['available', 'on_loan', 'damaged'].forEach((status) => {
+    document.querySelector(`[data-count="${status}"]`).textContent = allTools.filter((t) => t.status === status).length;
+  });
 }
+
+statusTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    statusFilter = tab.dataset.filter;
+    statusTabs.forEach((other) => {
+      const active = other === tab;
+      other.classList.toggle('is-active', active);
+      other.setAttribute('aria-pressed', String(active));
+    });
+    showTools();
+  });
+});
 
 // Put each category once in the drop-down
 function fillCategories() {
@@ -119,7 +166,9 @@ async function loadTools() {
   }
 }
 
-// ---------------- Booking ----------------
+// ---------------- Booking (a window that opens over the page) ----------------
+const bookDialog = document.querySelector('#book-dialog');
+const bookPic = document.querySelector('#book-pic');
 const bookForm = document.querySelector('#book-form');
 const bookTool = document.querySelector('#book-tool');
 const bookStart = document.querySelector('#book-start');
@@ -156,13 +205,40 @@ async function showTakenDates() {
   }
 }
 
-function chooseToolToBook(tool) {
-  bookTool.value = String(tool.id);
+function showChosenTool() {
+  const tool = allTools.find((t) => String(t.id) === bookTool.value);
+  if (tool) setToolPicture(bookPic, tool);
   showTakenDates();
+}
+
+// Open the window. With a tool: that tool is chosen. Without: the first one.
+function openBooking(tool) {
+  if (bookTool.options.length === 0) {
+    showMessage('No tools can be booked right now.', true);
+    return;
+  }
+  bookForm.reset();
+  bookError.textContent = '';
+  if (tool) bookTool.value = String(tool.id);
+  bookStart.min = todayText();
+  bookEnd.min = todayText();
+  showChosenTool();
+  bookDialog.showModal();
   bookStart.focus();
 }
 
-bookTool.addEventListener('change', showTakenDates);
+function closeBooking() {
+  bookDialog.close();
+}
+
+bookTool.addEventListener('change', showChosenTool);
+document.querySelector('#open-booking').addEventListener('click', () => openBooking());
+document.querySelector('#book-close').addEventListener('click', closeBooking);
+document.querySelector('#book-cancel').addEventListener('click', closeBooking);
+// Click on the dark area outside the window closes it
+bookDialog.addEventListener('click', (event) => {
+  if (event.target === bookDialog) closeBooking();
+});
 
 bookForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -182,9 +258,7 @@ bookForm.addEventListener('submit', async (event) => {
     bookError.textContent = '';
     const booking = await sendJson(`/tools/${bookTool.value}/reservations`, 'POST', { startDate, endDate });
     showMessage(`${booking.toolName} booked. Find it under My loans.`);
-    bookForm.reset();
-    bookTool.value = String(booking.toolId);
-    showTakenDates();
+    closeBooking();
   } catch (error) {
     bookError.textContent = error.message;
   }
@@ -192,7 +266,6 @@ bookForm.addEventListener('submit', async (event) => {
 
 toolSearch.addEventListener('input', showTools);
 categorySelect.addEventListener('change', showTools);
-onlyAvailable.addEventListener('change', showTools);
 
 if (pageAllowed) {
   loadTools();
