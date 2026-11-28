@@ -65,7 +65,7 @@ if (-not (Test-Aws sts get-caller-identity)) { throw 'Floci is not answering on 
 docker pull public.ecr.aws/lambda/nodejs:24 | Out-Null   # the Lambda runtime image, so the first call is not slow
 if (-not (Test-Aws lambda get-function --function-name garden-auth)) { throw 'garden-auth is not on Floci yet. Run auth-service\deploy-floci.ps1 first.' }
 # Inside Docker the Lambda reaches Floci by its container name "floci", not "localhost"
-$AuthUrl = "http://floci:4566/restapis/garden-auth/$Stage/_user_request_"
+$AuthUrl = "http://floci:4566/restapis/garden-auth/$Stage/_user_request_/api"   # authClient adds /internal/...
 
 # ---------- 1. Secrets Manager ----------
 Write-Host "1/7 Secrets Manager: $SecretId"
