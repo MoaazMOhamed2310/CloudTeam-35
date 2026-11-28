@@ -7,7 +7,7 @@ const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
 // On the laptop each service runs either with "npm start" (ports 3000-3002) or on Floci
 // (API Gateway + Lambda, port 4566). Each owner switches their own service here.
-const ON_FLOCI = { auth: true, tools: true, duties: false };
+const ON_FLOCI = { auth: true, tools: true, duties: true };
 const FLOCI_API = (name) => `http://localhost:4566/restapis/${name}/prod/_user_request_/api`;
 
 const LOCAL_URLS = {
