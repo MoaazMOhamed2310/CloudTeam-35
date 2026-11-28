@@ -43,6 +43,10 @@ async function getPhoto(req, res, next) {
 
     res.status(200).json(await photoStore.readPhoto(report.photoKey));
   } catch (error) {
+    // The report is in Neon but the file is not in this S3 bucket (e.g. uploaded on another laptop's Floci)
+    if (error.name === 'NoSuchKey' || error.name === 'NotFound') {
+      return sendError(res, 404, 'PHOTO_MISSING', 'The photo file is not in storage.');
+    }
     next(error);
   }
 }
