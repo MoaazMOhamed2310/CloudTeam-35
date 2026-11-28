@@ -1,6 +1,4 @@
--- Tables owned by auth-service (Moaaz). Run first: the other services point to users and plots.
--- Run once in the Neon Console > SQL Editor, then run seed.sql.
--- The CHECK rules repeat the API's validation inside the database (Lab 5).
+
 
 CREATE TABLE users (
   id            SERIAL PRIMARY KEY,

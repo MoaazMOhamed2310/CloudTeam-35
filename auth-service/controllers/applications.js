@@ -1,4 +1,4 @@
-// Plot applications (owner: Moaaz)
+// Plot applications 
 // GET   /api/applications                own (resident) or all (admin)
 // POST  /api/applications                { season, note }   (resident, + Turnstile)
 // PATCH /api/applications/:id/assign     { plotId }         (admin)

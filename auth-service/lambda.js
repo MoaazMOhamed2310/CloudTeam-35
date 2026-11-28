@@ -1,17 +1,17 @@
-// AWS Lambda entry point for auth-service (owner: Moaaz)
-// Same idea as Lab 7: serverless-http runs the SAME Express app inside Lambda.
+// AWS Lambda entry point for auth-service 
+
 // API Gateway (REST API, Lambda proxy) -> this handler -> server.js routes, controllers, services.
 //
-// On Lambda the secrets do not come from a .env file. They are read once, when the
-// function starts, from AWS Secrets Manager (secret name in SECRET_ID), and then the
-// Express app is loaded. Locally and on Vercel, server.js still uses .env as before.
+// On Lambda the secrets do not come from a .env file. They are read once
+// function starts, from AWS Secrets Manager (secret name in SECRET_ID),
+
 const serverless = require('serverless-http');
 const { SecretsManagerClient, GetSecretValueCommand } = require('@aws-sdk/client-secrets-manager');
 
 let handleRequest = null;   // made on the first request, reused while the function stays warm
 
 async function loadSecrets() {
-  // No keys or addresses in the code: on Lambda the IAM role gives permission (Lab 7)
+  // No keys or addresses in the code: on Lambda the IAM role gives permission 
   const client = new SecretsManagerClient({});
   const result = await client.send(new GetSecretValueCommand({ SecretId: process.env.SECRET_ID }));
   const secrets = JSON.parse(result.SecretString);

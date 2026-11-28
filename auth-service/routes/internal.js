@@ -1,4 +1,4 @@
-// Internal routes for other services (owner: Moaaz)
+// Internal routes for other services 
 // GET /api/internal/plots/:id   -> { id, label, status }    used by duties-service before creating a duty
 // GET /api/internal/users/:id   -> { id, name, role }       used by duties-service before giving a duty
 // Protected by X-Internal-Key, not by a user token. They only return the fields the other service needs.

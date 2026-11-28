@@ -1,5 +1,5 @@
-// Service-to-service calls (owner: Moaaz)
-// /api/internal/* is only for our other backends (duties-service), never for the browser.
+// Service-to-service calls 
+// /api/internal/* is only for our other backends (duties-service)
 // The caller must send the shared secret in the X-Internal-Key header.
 const crypto = require('crypto');
 const { sendError } = require('../utils/helpers');

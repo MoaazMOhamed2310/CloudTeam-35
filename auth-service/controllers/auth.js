@@ -1,4 +1,4 @@
-// Register and sign in (owner: Moaaz)
+// Register and sign in 
 // POST /api/auth/register  { name, email, password }  -> 201 { token, user }
 // POST /api/auth/login     { email, password }        -> 200 { token, user }
 //                          429 after 5 wrong passwords for one email (or 20 from one IP) in 15 minutes

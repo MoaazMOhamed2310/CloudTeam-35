@@ -1,4 +1,4 @@
-// Auth & Plots service (owner: Moaaz)
+// Auth & Plots service
 // One of the three Community Garden services. Each service has its own backend and its own Vercel deployment.
 require('dotenv').config({ quiet: true });
 
@@ -14,7 +14,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// CORS: only our frontend may call the API (Lab 5)
+// CORS: only our frontend may call the API 
 const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:8080')
   .split(',')
   .map((origin) => origin.trim());
@@ -29,7 +29,7 @@ app.use(express.json());
 // Vercel sits in front of the app, so the visitor's IP is in X-Forwarded-For (used by the login limit)
 app.set('trust proxy', 1);
 
-// Root route and health check (Lab 5)
+// Root route and health check 
 app.get('/', (req, res) => {
   res.status(200).json({ service: 'auth-service' });
 });

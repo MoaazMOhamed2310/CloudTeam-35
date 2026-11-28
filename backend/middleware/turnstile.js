@@ -1,4 +1,4 @@
-// Check the Cloudflare Turnstile token (Lab 5 Part O1, owner: Moaaz)
+// Check the Cloudflare Turnstile token 
 // The browser sends the token in the X-Turnstile-Token header.
 // Only the server knows the secret key, so only the server can ask Cloudflare if the token is real.
 const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';

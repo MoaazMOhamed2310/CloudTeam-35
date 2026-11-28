@@ -1,4 +1,4 @@
--- Run ONCE on the existing Neon database (it already has users, plots and applications).
+
 CREATE TABLE login_attempts (
   id         SERIAL PRIMARY KEY,
   email      VARCHAR(120) NOT NULL,

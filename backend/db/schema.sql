@@ -1,6 +1,6 @@
--- All tables for Community Garden Plots.
--- Run once in the Neon Console > SQL Editor, then run seed.sql.
--- The CHECK rules repeat the API's validation inside the database (Lab 5).
+
+
+-- The CHECK rules repeat the API's validation inside the database 
 
 -- Users (Moaaz)
 CREATE TABLE users (

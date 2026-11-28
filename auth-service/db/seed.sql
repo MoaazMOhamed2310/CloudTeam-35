@@ -1,6 +1,4 @@
--- Starting data: the garden's plots. Run once after schema.sql.
--- No users here, so no password is in the repository:
--- residents register on the website, admins are made with  npm run create-admin
+
 
 INSERT INTO plots (label, size, location, status) VALUES
   ('A-01', '3 × 2 m', 'North bed, near the gate', 'available'),

@@ -1,5 +1,5 @@
 -- Starting data: the garden's plots and tools. Run once after schema.sql.
--- No users here, so no password is in the repository:
+
 -- residents register on the website, admins are made with  npm run create-admin
 
 INSERT INTO plots (label, size, location, status) VALUES

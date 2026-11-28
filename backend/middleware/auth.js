@@ -1,4 +1,4 @@
-// Check the login token and the role (owner: Moaaz)
+// Check the login token and the role 
 // Hiding a button in the frontend is not access control. These checks are.
 const jwt = require('jsonwebtoken');
 const { sendError } = require('../utils/helpers');

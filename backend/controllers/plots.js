@@ -1,4 +1,4 @@
-// Plots (owner: Moaaz)
+// Plots 
 // GET   /api/plots?status=available     list plots, optional filter
 // PATCH /api/plots/:id/status           { status }   (admin)
 const plotService = require('../services/plotService');
