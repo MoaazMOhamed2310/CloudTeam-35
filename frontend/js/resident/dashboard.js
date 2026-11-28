@@ -184,6 +184,7 @@ async function loadDashboard() {
   showPlotAndStats(applications, plots, loans, duties);
   showApplications(applications);
   showLoans(loans);
+    funCheckLoans(loans);
   showPlotsGlance(plots);
   showDuties(duties);
 

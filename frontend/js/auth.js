@@ -26,6 +26,7 @@ if (loginForm) {
       loginMessage.textContent = '';
       const result = await sendJson('/auth/login', 'POST', { email, password });
       saveLogin(result.token, result.user);
+            sessionStorage.setItem('fun-next', 'worm');
       goToDashboard(result.user);
     } catch (error) {
       loginMessage.textContent = error.message;
@@ -70,6 +71,7 @@ if (registerForm) {
       registerMessage.textContent = '';
       const result = await sendJson('/auth/register', 'POST', { name, email, password }, { 'X-Turnstile-Token': turnstileToken });
       saveLogin(result.token, result.user);
+            sessionStorage.setItem('fun-next', 'chicken');
       goToDashboard(result.user);
     } catch (error) {
       registerMessage.textContent = error.message;
