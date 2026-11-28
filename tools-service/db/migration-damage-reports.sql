@@ -1,5 +1,4 @@
--- Run ONCE on the existing Neon database (after migration-fines.sql).
--- A damage report from the borrower. The photo itself is in S3; only its key is stored here.
+
 CREATE TABLE damage_reports (
   id         SERIAL PRIMARY KEY,
   tool_id    INTEGER NOT NULL REFERENCES tools(id),

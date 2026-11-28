@@ -1,4 +1,4 @@
--- Starting data: the shared tools. Run once after schema.sql.
+
 
 INSERT INTO tools (name, category, condition) VALUES
   ('Garden fork',         'Digging',    'good'),

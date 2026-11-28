@@ -1,4 +1,4 @@
--- Run ONCE on the existing Neon database (it already has tools and loans).
+
 ALTER TABLE loans ADD COLUMN due_date DATE NOT NULL DEFAULT (CURRENT_DATE + 7);
 
 CREATE TABLE reservations (

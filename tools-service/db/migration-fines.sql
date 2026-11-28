@@ -1,5 +1,4 @@
--- Run ONCE on the existing Neon database, after migration-reservations.sql.
--- A fine for returning a tool late (10 EGP a day, up to 300). One fine per loan at most.
+
 CREATE TABLE fines (
   id         SERIAL PRIMARY KEY,
   loan_id    INTEGER NOT NULL UNIQUE REFERENCES loans(id),

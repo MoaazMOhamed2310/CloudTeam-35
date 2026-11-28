@@ -1,5 +1,3 @@
--- Tables owned by tools-service (Mayan). Run after auth-service/db/schema.sql (loans point to users).
--- Run once in the Neon Console > SQL Editor, then run seed.sql.
 
 CREATE TABLE tools (
   id        SERIAL PRIMARY KEY,
